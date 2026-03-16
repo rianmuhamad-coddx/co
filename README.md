@@ -77,3 +77,4 @@ server {
 sudo certbot --nginx -d domain-lo.com
 ```
 # co
+# s
