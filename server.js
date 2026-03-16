@@ -56,6 +56,10 @@ app.get('/view/:slug', (req, res) => {
   res.sendFile(path.join(PROJECTS_DIR, project.file));
 });
 
-app.listen(PORT, () => {
-  console.log(`✦ Coddx → http://localhost:${PORT}`);
-});
+if (process.env.NODE_ENV !== 'production') {
+  app.listen(PORT, () => {
+    console.log(`✦ Coddx → http://localhost:${PORT}`);
+  });
+}
+
+module.exports = app;
