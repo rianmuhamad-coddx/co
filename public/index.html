@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Coddx</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Instrument+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --ink: #0a0a0b;
+      --paper: #f2ede6;
+      --paper2: #e8e2d9;
+      --accent: #e63329;
+      --accent2: #1a1a2e;
+      --muted: #8a8278;
+      --line: #d4cec5;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Instrument Sans', sans-serif;
+      background: var(--paper);
+      color: var(--ink);
+      min-height: 100vh;
+      cursor: none;
+    }
+
+    /* ── Custom cursor ─────────────────────────── */
+    #cursor {
+      position: fixed;
+      width: 10px; height: 10px;
+      background: var(--accent);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%, -50%);
+      transition: transform 0.1s, width 0.2s, height 0.2s, background 0.2s;
+      mix-blend-mode: multiply;
+    }
+    #cursor-ring {
+      position: fixed;
+      width: 36px; height: 36px;
+      border: 1.5px solid var(--ink);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9998;
+      transform: translate(-50%, -50%);
+      transition: all 0.15s ease;
+      mix-blend-mode: multiply;
+    }
+    body:has(a:hover) #cursor, body:has(button:hover) #cursor { width: 20px; height: 20px; }
+    body:has(a:hover) #cursor-ring, body:has(button:hover) #cursor-ring { width: 56px; height: 56px; border-color: var(--accent); }
+
+    /* ── Noise texture overlay ─────────────────── */
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 1000;
+      opacity: 0.5;
+    }
+
+    /* ── Fonts ─────────────────────────────────── */
+    .font-display { font-family: 'Bebas Neue', cursive; }
+    .font-mono { font-family: 'DM Mono', monospace; }
+
+    /* ── Nav ───────────────────────────────────── */
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 40px;
+      background: var(--paper);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .nav-logo {
+      font-family: 'Bebas Neue', cursive;
+      font-size: 1.8rem;
+      letter-spacing: 0.05em;
+      color: var(--ink);
+      text-decoration: none;
+      line-height: 1;
+    }
+
+    .nav-logo span { color: var(--accent); }
+
+    .nav-meta {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--muted);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    /* ── Hero ──────────────────────────────────── */
+    .hero {
+      padding: 140px 40px 60px;
+      border-bottom: 1px solid var(--line);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-eyebrow {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.7rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .hero-eyebrow::before {
+      content: '';
+      display: block;
+      width: 32px;
+      height: 1px;
+      background: var(--accent);
+    }
+
+    .hero-title {
+      font-family: 'Bebas Neue', cursive;
+      font-size: clamp(5rem, 14vw, 12rem);
+      line-height: 0.9;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+      leading-trim: both;
+    }
+
+    .hero-title .stroke {
+      -webkit-text-stroke: 2px var(--ink);
+      color: transparent;
+    }
+
+    .hero-title .red { color: var(--accent); }
+
+    .hero-sub {
+      font-size: 1rem;
+      color: var(--muted);
+      max-width: 360px;
+      line-height: 1.6;
+      margin-top: 24px;
+    }
+
+    /* Big rotating text */
+    .hero-bg-text {
+      position: absolute;
+      right: -40px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-family: 'Bebas Neue', cursive;
+      font-size: clamp(6rem, 18vw, 18rem);
+      color: transparent;
+      -webkit-text-stroke: 1px var(--line);
+      white-space: nowrap;
+      line-height: 1;
+      pointer-events: none;
+      user-select: none;
+      animation: slideLeft 20s linear infinite;
+    }
+
+    @keyframes slideLeft {
+      0% { transform: translateY(-50%) translateX(0); }
+      100% { transform: translateY(-50%) translateX(-50%); }
+    }
+
+    /* ── Filter bar ────────────────────────────── */
+    .filter-bar {
+      padding: 20px 40px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      background: var(--paper);
+    }
+
+    .filter-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+      margin-right: 8px;
+    }
+
+    .filter-btn {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.68rem;
+      padding: 5px 14px;
+      border-radius: 100px;
+      border: 1px solid var(--line);
+      background: transparent;
+      color: var(--muted);
+      cursor: none;
+      transition: all 0.15s;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .filter-btn:hover, .filter-btn.active {
+      background: var(--ink);
+      color: var(--paper);
+      border-color: var(--ink);
+    }
+
+    /* ── Grid ──────────────────────────────────── */
+    .grid-section {
+      padding: 40px 40px 80px;
+    }
+
+    .projects-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 1px;
+      border: 1px solid var(--line);
+    }
+
+    /* ── Card ──────────────────────────────────── */
+    .project-card {
+      position: relative;
+      background: var(--paper);
+      border-right: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      padding: 32px;
+      transition: background 0.2s;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      min-height: 280px;
+    }
+
+    .project-card::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: var(--ink);
+      transform: scaleY(0);
+      transform-origin: bottom;
+      transition: transform 0.35s cubic-bezier(0.77, 0, 0.175, 1);
+      z-index: 0;
+    }
+
+    .project-card:hover::after { transform: scaleY(1); }
+
+    .card-content {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      gap: 0;
+    }
+
+    .card-num {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.65rem;
+      color: var(--muted);
+      letter-spacing: 0.1em;
+      margin-bottom: 24px;
+      transition: color 0.2s;
+    }
+
+    .project-card:hover .card-num { color: rgba(242,237,230,0.3); }
+
+    .card-dot {
+      display: inline-block;
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      margin-right: 8px;
+      transition: background 0.2s;
+    }
+
+    .card-title {
+      font-family: 'Bebas Neue', cursive;
+      font-size: 2.2rem;
+      letter-spacing: 0.02em;
+      line-height: 1;
+      color: var(--ink);
+      margin-bottom: 12px;
+      transition: color 0.2s;
+    }
+
+    .project-card:hover .card-title { color: var(--paper); }
+
+    .card-desc {
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.6;
+      flex-grow: 1;
+      transition: color 0.2s;
+    }
+
+    .project-card:hover .card-desc { color: rgba(242,237,230,0.5); }
+
+    .card-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 20px;
+      margin-bottom: 24px;
+    }
+
+    .card-tag {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.6rem;
+      padding: 3px 10px;
+      border-radius: 2px;
+      background: var(--paper2);
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    .project-card:hover .card-tag {
+      background: rgba(255,255,255,0.08);
+      color: rgba(242,237,230,0.6);
+    }
+
+    .card-link {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      background: var(--paper2);
+      border-radius: 4px;
+      text-decoration: none;
+      color: var(--ink);
+      font-family: 'DM Mono', monospace;
+      font-size: 0.7rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    .project-card:hover .card-link {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .card-arrow {
+      width: 16px; height: 16px;
+      transition: transform 0.2s;
+    }
+
+    .card-link:hover .card-arrow { transform: translate(2px, -2px); }
+
+    /* Featured badge */
+    .featured-badge {
+      position: absolute;
+      top: 32px; right: 32px;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.58rem;
+      text-transform: uppercase;
+      letter-spacing: 0.15em;
+      padding: 3px 10px;
+      background: var(--accent);
+      color: #fff;
+      border-radius: 2px;
+      z-index: 2;
+      transition: opacity 0.2s;
+    }
+
+    .project-card:hover .featured-badge { opacity: 0.7; }
+
+    /* ── Empty state ───────────────────────────── */
+    .empty {
+      grid-column: 1 / -1;
+      padding: 80px 40px;
+      text-align: center;
+      border-right: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .empty-title {
+      font-family: 'Bebas Neue', cursive;
+      font-size: 3rem;
+      color: var(--line);
+      margin-bottom: 8px;
+    }
+
+    .empty-sub {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+
+    /* ── Footer ────────────────────────────────── */
+    footer {
+      border-top: 1px solid var(--line);
+      padding: 24px 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .footer-left {
+      font-family: 'Bebas Neue', cursive;
+      font-size: 1.4rem;
+      letter-spacing: 0.05em;
+    }
+
+    .footer-left span { color: var(--accent); }
+
+    .footer-right {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.65rem;
+      color: var(--muted);
+      letter-spacing: 0.1em;
+    }
+
+    /* ── Animations ────────────────────────────── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .fade-up {
+      opacity: 0;
+      animation: fadeUp 0.6s ease forwards;
+    }
+
+    /* ── Loading skeleton ──────────────────────── */
+    .skeleton {
+      background: linear-gradient(90deg, var(--paper2) 25%, var(--line) 50%, var(--paper2) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite;
+      border-radius: 4px;
+    }
+
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    /* ── Responsive ────────────────────────────── */
+    @media (max-width: 640px) {
+      nav { padding: 16px 20px; }
+      .hero { padding: 120px 20px 48px; }
+      .filter-bar { padding: 16px 20px; }
+      .grid-section { padding: 0 0 60px; }
+      .projects-grid { border-left: none; border-right: none; }
+      footer { padding: 20px; flex-direction: column; gap: 8px; text-align: center; }
+    }
+
+    /* ── Count badge ───────────────────────────── */
+    .count-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.65rem;
+      color: var(--muted);
+      background: var(--paper2);
+      border: 1px solid var(--line);
+      padding: 4px 12px;
+      border-radius: 100px;
+      letter-spacing: 0.08em;
+    }
+
+    .count-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(0.8); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Cursor -->
+  <div id="cursor"></div>
+  <div id="cursor-ring"></div>
+
+  <!-- Nav -->
+  <nav>
+    <a href="/" class="nav-logo">Coddx<span>.</span></a>
+    <div class="flex items-center gap-4">
+      <div class="count-pill">
+        <div class="count-dot"></div>
+        <span id="total-count">—</span> projects
+      </div>
+      <span class="nav-meta hidden sm:block" id="nav-date"></span>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="hero-bg-text">CODDX&nbsp;&nbsp;CODDX&nbsp;&nbsp;CODDX&nbsp;&nbsp;CODDX&nbsp;&nbsp;</div>
+    <div class="hero-eyebrow">Portfolio</div>
+    <h1 class="hero-title">
+      <span class="red">Built</span><br>
+      <span class="stroke">by</span><br>
+      hand.
+    </h1>
+    <p class="hero-sub">Kumpulan project yang gue bikin — dari eksperimen kecil sampe hal-hal yang gue banggain.</p>
+  </section>
+
+  <!-- Filter -->
+  <div class="filter-bar" id="filter-bar">
+    <span class="filter-label">Filter</span>
+    <button class="filter-btn active" data-tag="all" onclick="setFilter(this, 'all')">All</button>
+  </div>
+
+  <!-- Projects Grid -->
+  <section class="grid-section">
+    <div class="projects-grid" id="grid">
+      <!-- Loading skeleton -->
+      <div style="grid-column:1/-1; padding:32px; display:flex; gap:16px;">
+        <div class="skeleton" style="width:140px;height:200px;border-radius:4px;"></div>
+        <div class="skeleton" style="width:140px;height:200px;border-radius:4px;"></div>
+        <div class="skeleton" style="width:140px;height:200px;border-radius:4px;"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer>
+    <div class="footer-left">Coddx<span>.</span></div>
+    <div class="footer-right">Drop .html ke /projects/ → auto tampil</div>
+  </footer>
+
+  <script>
+    // ── Cursor ──────────────────────────────────────────
+    const cursor = document.getElementById('cursor');
+    const ring = document.getElementById('cursor-ring');
+    let mx = 0, my = 0, rx = 0, ry = 0;
+
+    document.addEventListener('mousemove', e => {
+      mx = e.clientX; my = e.clientY;
+      cursor.style.left = mx + 'px';
+      cursor.style.top = my + 'px';
+    });
+
+    function animRing() {
+      rx += (mx - rx) * 0.12;
+      ry += (my - ry) * 0.12;
+      ring.style.left = rx + 'px';
+      ring.style.top = ry + 'px';
+      requestAnimationFrame(animRing);
+    }
+    animRing();
+
+    // ── Date ─────────────────────────────────────────────
+    const d = new Date();
+    document.getElementById('nav-date').textContent =
+      d.toLocaleDateString('id-ID', { day:'2-digit', month:'short', year:'numeric' }).toUpperCase();
+
+    // ── Filter logic ─────────────────────────────────────
+    let activeTag = 'all';
+    let allProjects = [];
+
+    function setFilter(btn, tag) {
+      activeTag = tag;
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderGrid(allProjects);
+    }
+
+    function buildFilterBar(projects) {
+      const bar = document.getElementById('filter-bar');
+      const tags = new Set();
+      projects.forEach(p => (p.tags || []).forEach(t => tags.add(t)));
+
+      tags.forEach(tag => {
+        if (bar.querySelector(`[data-tag="${tag}"]`)) return;
+        const btn = document.createElement('button');
+        btn.className = 'filter-btn';
+        btn.dataset.tag = tag;
+        btn.textContent = tag;
+        btn.onclick = () => setFilter(btn, tag);
+        bar.appendChild(btn);
+      });
+    }
+
+    // ── Render ───────────────────────────────────────────
+    function renderGrid(projects) {
+      const grid = document.getElementById('grid');
+      const filtered = activeTag === 'all'
+        ? projects
+        : projects.filter(p => (p.tags || []).includes(activeTag));
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="empty">
+            <div class="empty-title">No Projects</div>
+            <div class="empty-sub">Belum ada project dengan tag ini</div>
+          </div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map((p, i) => {
+        const accentColor = p.color || '#e63329';
+        return `
+        <div class="project-card fade-up" style="animation-delay:${i * 0.07}s;">
+          ${p.featured ? '<div class="featured-badge">Featured</div>' : ''}
+          <div class="card-content">
+            <div class="card-num">
+              <span class="card-dot" style="background:${accentColor};"></span>
+              ${String(i + 1).padStart(2, '0')}
+            </div>
+            <h2 class="card-title">${esc(p.name)}</h2>
+            ${p.description ? `<p class="card-desc">${esc(p.description)}</p>` : '<p class="card-desc" style="color:transparent;">—</p>'}
+            ${p.tags && p.tags.length ? `
+              <div class="card-tags">
+                ${p.tags.map(t => `<span class="card-tag">${esc(t)}</span>`).join('')}
+              </div>` : '<div class="card-tags"></div>'}
+            <a href="${esc(p.url)}" target="_blank" rel="noopener" class="card-link">
+              <span>Open Project</span>
+              <svg class="card-arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+                <line x1="3" y1="13" x2="13" y2="3"/>
+                <polyline points="6,3 13,3 13,10"/>
+              </svg>
+            </a>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    // ── Load ─────────────────────────────────────────────
+    async function load() {
+      try {
+        const res = await fetch('/api/projects');
+        allProjects = await res.json();
+
+        document.getElementById('total-count').textContent = allProjects.length;
+        buildFilterBar(allProjects);
+        renderGrid(allProjects);
+      } catch (err) {
+        document.getElementById('grid').innerHTML = `
+          <div class="empty">
+            <div class="empty-title">Error</div>
+            <div class="empty-sub font-mono text-xs">Gagal load projects</div>
+          </div>`;
+      }
+    }
+
+    function esc(s) {
+      return String(s)
+        .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+        .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    load();
+  </script>
+</body>
+</html>

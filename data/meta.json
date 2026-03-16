@@ -1,0 +1,23 @@
+{
+  "todo-app": {
+    "name": "Todo App",
+    "description": "Simple todo list dengan local storage",
+    "tags": ["HTML", "CSS", "JS"],
+    "color": "#6ee7f7",
+    "featured": true
+  },
+  "calculator": {
+    "name": "Calculator",
+    "description": "Kalkulator dengan operasi dasar",
+    "tags": ["HTML", "JS"],
+    "color": "#a78bfa",
+    "featured": false
+  },
+  "weather-app": {
+    "name": "Weather App",
+    "description": "Cek cuaca realtime pakai API",
+    "tags": ["HTML", "API", "JS"],
+    "color": "#fbbf24",
+    "featured": true
+  }
+}
